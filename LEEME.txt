@@ -1,0 +1,9 @@
+LINKS DE LOS CODIGOS DE "MI ABUELO ELOY"
+
+Cada codigo impreso en el libro lleva a una carpeta de este repositorio (01 a 18).
+Esa carpeta mira en links.js a donde esta el video hoy y manda al celular ahi.
+
+Para poner o cambiar un video: editar SOLO links.js, pegar la direccion entre las
+comillas de esa pagina y guardar. El libro impreso no cambia nunca.
+
+No renombrar el repositorio ni las carpetas 01 a 18: los codigos impresos dejarian de funcionar.
