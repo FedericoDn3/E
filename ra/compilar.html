@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Preparar la hoja para la realidad aumentada</title></head>
+<body style="font-family: system-ui; padding: 24px">
+<h1>Preparar la hoja</h1>
+<p id="estado">Empezando…</p>
+<script type="module" src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js"></script>
+<script type="module">
+// Herramienta de armado (solo se usa en la computadora): estudia ra/NN/pagina.jpg y fabrica ra/NN/pagina.mind,
+// que es lo que el celular usa para reconocer la hoja.
+(async () => {
+  const p = new URLSearchParams(location.search).get("p") || "08", estado = document.getElementById("estado");
+  try {
+    const img = new Image(); img.src = p + "/pagina.jpg"; await img.decode();
+    const comp = new window.MINDAR.IMAGE.Compiler();
+    await comp.compileImageTargets([img], (n) => { estado.textContent = "Estudiando la hoja: " + Math.round(n) + " %"; });
+    const datos = await comp.exportData();
+    const r = await fetch("/guardar/" + p, { method: "POST", body: datos });
+    estado.textContent = r.ok ? "LISTO: pagina.mind guardado (" + (await r.text()) + " bytes)" : "ERROR al guardar: " + r.status;
+  } catch (e) { estado.textContent = "ERROR: " + e; }
+})();
+</script>
+</body></html>

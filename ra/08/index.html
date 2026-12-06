@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mi abuelo Eloy · página 8 con vida</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #22205f; font-family: system-ui, sans-serif; }
+  #inicio, #aviso { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 22px; padding: 28px; text-align: center; color: #fff6de; }
+  #inicio { background: #22205f; }
+  #inicio h1 { margin: 0; font-size: 30px; }
+  #inicio p { margin: 0; font-size: 19px; line-height: 1.45; max-width: 26em; }
+  #inicio button { font: inherit; font-size: 24px; font-weight: 700; padding: 18px 44px; border: 0; border-radius: 999px; background: #fdc650; color: #22205f; }
+  #aviso { inset: auto 0 0 0; padding: 16px 20px calc(16px + env(safe-area-inset-bottom)); background: rgba(34, 32, 95, .82); font-size: 18px; display: none; }
+  #error { color: #ffbecc; font-size: 17px; }
+</style>
+</head>
+<body>
+<div id="inicio">
+  <h1>Página 8 con vida</h1>
+  <p>Tocá el botón, dejá que el celular use la cámara y apuntá a la <b>página 8</b> del libro.</p>
+  <button id="empezar">Empezar</button>
+  <p id="error"></p>
+</div>
+<div id="aviso">Apuntá la cámara a la página 8, que se vea entera.</div>
+
+<script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+<script>
+// Con ?demo al final de la direccion se ve la hoja en pantalla, sin camara (para revisar la animacion en la computadora).
+const DEMO = new URLSearchParams(location.search).has("demo");
+const aviso = document.getElementById("aviso"), inicio = document.getElementById("inicio"), error = document.getElementById("error");
+
+// ---------- el tambor: sonido fabricado en el momento, sin archivos ----------
+let audio = null;
+function golpe(cuando, grave, fuerza) {
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.frequency.setValueAtTime(grave ? 150 : 310, cuando);
+  o.frequency.exponentialRampToValueAtTime(grave ? 62 : 170, cuando + .16);
+  g.gain.setValueAtTime(fuerza, cuando); g.gain.exponentialRampToValueAtTime(.001, cuando + (grave ? .34 : .16));
+  o.connect(g).connect(audio.destination); o.start(cuando); o.stop(cuando + .4);
+}
+function tocarTambor() {
+  if (!audio) return;
+  const t = audio.currentTime + .05, paso = .19;
+  // un toque corto con aire de candombe: grave, dos agudos, grave...
+  [[0, 1], [2, 0], [3, 0], [4, 1], [6, 0], [7, 1], [8, 1], [10, 0], [11, 0], [12, 1]].forEach(([k, grave]) => golpe(t + k * paso, grave, grave ? .9 : .45));
+}
+
+// ---------- las manos que saludan ----------
+function armar(padre, datos) {
+  for (const p of datos.piezas) {
+    const pared = document.createElement("a-image");
+    pared.setAttribute("src", `pared_${p.nombre}.png`);
+    pared.setAttribute("width", p.ancho); pared.setAttribute("height", p.alto);
+    pared.setAttribute("position", `${p.centro[0]} ${p.centro[1]} 0.002`);
+    pared.setAttribute("material", "transparent: true; shader: flat");
+    padre.appendChild(pared);
+    const codo = document.createElement("a-entity");
+    codo.setAttribute("position", `${p.eje[0]} ${p.eje[1]} 0.004`);
+    codo.setAttribute("rotation", `0 0 ${p.giro[0]}`);
+    codo.setAttribute("animation", `property: rotation; from: 0 0 ${p.giro[0]}; to: 0 0 ${p.giro[1]}; dur: 520; dir: alternate; loop: true; easing: easeInOutSine`);
+    const mano = document.createElement("a-image");
+    mano.setAttribute("src", `mano_${p.nombre}.png`);
+    mano.setAttribute("width", p.ancho); mano.setAttribute("height", p.alto);
+    mano.setAttribute("position", `${p.centro[0] - p.eje[0]} ${p.centro[1] - p.eje[1]} 0`);
+    mano.setAttribute("material", "transparent: true; shader: flat");
+    codo.appendChild(mano); padre.appendChild(codo);
+  }
+}
+
+async function empezar() {
+  try { audio = new (window.AudioContext || window.webkitAudioContext)(); await audio.resume(); } catch (e) { audio = null; }
+  const datos = await (await fetch("piezas.json")).json();
+  inicio.style.display = "none";
+  const escena = document.createElement("a-scene");
+  escena.setAttribute("vr-mode-ui", "enabled: false");
+  escena.setAttribute("device-orientation-permission-ui", "enabled: false");
+  escena.setAttribute("renderer", "colorManagement: true");
+  if (DEMO) {
+    escena.setAttribute("background", "color: #22205f");
+    escena.innerHTML = `<a-entity camera position="0 0 1.75" look-controls="enabled: false" wasd-controls="enabled: false"></a-entity>
+      <a-entity id="hoja"><a-image src="pagina.jpg" width="1" height="${datos.alto}" material="shader: flat"></a-image></a-entity>`;
+    document.body.appendChild(escena);
+    armar(escena.querySelector("#hoja"), datos); tocarTambor();
+    return;
+  }
+  escena.setAttribute("mindar-image", "imageTargetSrc: pagina.mind; autoStart: false; uiLoading: no; uiScanning: no; uiError: no; filterMinCF: 0.0005; filterBeta: 0.01; missTolerance: 8");
+  escena.setAttribute("color-space", "sRGB");
+  escena.innerHTML = `<a-camera position="0 0 0" look-controls="enabled: false"></a-camera><a-entity id="hoja" mindar-image-target="targetIndex: 0"></a-entity>`;
+  document.body.appendChild(escena);
+  const hoja = escena.querySelector("#hoja");
+  armar(hoja, datos);
+  aviso.style.display = "block";
+  hoja.addEventListener("targetFound", () => { aviso.style.display = "none"; tocarTambor(); });
+  hoja.addEventListener("targetLost", () => { aviso.style.display = "block"; });
+  escena.addEventListener("arError", () => { aviso.textContent = "No pude usar la cámara. Revisá el permiso de cámara del navegador y volvé a abrir la página."; });
+  const arrancar = () => escena.systems["mindar-image-system"].start();
+  if (escena.hasLoaded) arrancar(); else escena.addEventListener("loaded", arrancar);
+}
+
+function cargar(src) { return new Promise((ok, mal) => { const s = document.createElement("script"); s.type = "module"; s.src = src; s.onload = ok; s.onerror = mal; document.head.appendChild(s); }); }
+document.getElementById("empezar").addEventListener("click", async () => {
+  try {
+    if (!DEMO) await cargar("https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js");
+    await empezar();
+  } catch (e) { error.textContent = "No se pudo empezar: " + e; inicio.style.display = "flex"; }
+});
+</script>
+</body>
+</html>
