@@ -19,11 +19,15 @@
   button:active { transform: scale(.97); }
   button:focus-visible { outline: 3px solid #fff3d4; outline-offset: 4px; }
   button svg { width: 2.2rem; height: 2.2rem; }
+  #sonido { position: fixed; left: 50%; bottom: 18vh; transform: translateX(-50%); z-index: 2; white-space: nowrap;
+            box-shadow: 0 .4rem 1.4rem rgba(0, 0, 0, .55); }
+  #sonido:active { transform: translateX(-50%) scale(.97); }
 </style>
 <script src="../links.js"></script>
 </head>
 <body>
 <video id="video" playsinline controls preload="auto"></video>
+<button id="sonido" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#1c0e22"/><path d="M6 10v4h3l4 3.5v-11L9 10z" fill="#fcd654"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6M17.6 7.2a7 7 0 0 1 0 9.6" fill="none" stroke="#fcd654" stroke-width="1.5" stroke-linecap="round"/></svg><span>Tocá para escuchar</span></button>
 <div id="tapa">
   <h1>Mi abuelo Eloy</h1>
   <p id="aviso">Abriendo el video…</p>
@@ -35,6 +39,7 @@
   var destino = (typeof VIDEOS !== "undefined" && VIDEOS[n]) || "";
   var aviso = document.getElementById("aviso"), tapa = document.getElementById("tapa");
   var boton = document.getElementById("ver"), rotulo = document.getElementById("rotulo"), video = document.getElementById("video");
+  var sonido = document.getElementById("sonido");
   var esArchivo = /\.(mp4|m4v|webm|mov)(\?.*)?$/i.test(destino);
   var absoluta = /^https?:\/\//i.test(destino);
 
@@ -49,9 +54,16 @@
     video.muted = false; video.volume = 1;
     var p = video.play();
     if (conGesto) pantallaCompleta();
-    if (p && p.then) p.then(function () { tapa.style.display = "none"; video.style.display = "block"; })
-                      .catch(function () { mostrarBoton("Ver el video"); });
+    if (p && p.then) p.then(function () { tapa.style.display = "none"; video.style.display = "block"; sonido.style.display = "none"; })
+                      .catch(function () { if (conGesto) mostrarBoton("Ver el video"); else arrancarMudo(); });
     else { tapa.style.display = "none"; video.style.display = "block"; }
+  }
+
+  function arrancarMudo() {              // el celular no dejo empezar con sonido: empieza solo, mudo, y ofrece el sonido
+    video.muted = true;
+    var p = video.play();
+    var listo = function () { tapa.style.display = "none"; video.style.display = "block"; sonido.style.display = "inline-flex"; };
+    if (p && p.then) p.then(listo).catch(function () { mostrarBoton("Ver el video"); }); else listo();
   }
 
   if (!destino) {
@@ -60,10 +72,12 @@
     video.src = absoluta ? destino : "../" + destino;
     video.addEventListener("ended", function () {
       if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen();
-      mostrarBoton("Ver otra vez");
+      sonido.style.display = "none"; mostrarBoton("Ver otra vez");
     });
     video.addEventListener("error", function () { boton.style.display = "none"; tapa.style.display = "flex"; aviso.textContent = "No se pudo abrir el video. Probá de nuevo en un rato."; });
     boton.addEventListener("click", function () { video.currentTime = 0; arrancar(true); });
+    sonido.addEventListener("click", function () { video.currentTime = 0; arrancar(true); });
+    video.addEventListener("volumechange", function () { if (!video.muted) sonido.style.display = "none"; });
     arrancar(false);                      // si el celular deja, empieza solo y con sonido; si no, queda el boton
   } else if (absoluta) {
     aviso.innerHTML = 'Abriendo el video de la página ' + Number(n) + '…<br><a id="ir">Tocá acá si no se abre solo</a>';
