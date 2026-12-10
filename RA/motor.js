@@ -80,6 +80,21 @@
         ctx.scale(sx, sy); if (o.alfa != null) ctx.globalAlpha *= Math.max(0, Math.min(1, o.alfa));
         ctx.drawImage(im, c.x - ex, c.y - ey, c.w, c.h); ctx.restore();
       },
+      // aura: anillos de luz que se abren alrededor de algo
+      aura(ctx, x, y, rx, ry, color, t, fuerza) {
+        ctx.save(); ctx.shadowColor = color; ctx.strokeStyle = color; ctx.shadowBlur = 22;
+        for (let i = 0; i < 4; i++) { const u = (t * .45 + i / 4) % 1; ctx.globalAlpha = (1 - u) * (fuerza == null ? .8 : fuerza); ctx.lineWidth = 30 * (1 - u) + 6;
+          ctx.beginPath(); ctx.ellipse(x, y, rx * (1 + .4 * u), ry * (1 + .4 * u), 0, 0, 6.3); ctx.stroke(); }
+        ctx.restore();
+      },
+      nota(x, y, color, mas) { m.soltar(Object.assign({ tipo: "nota", x, y, vx: (m.azar() - .5) * 140, vy: -200 - m.azar() * 90, vida: 3.6, tam: 34 + m.azar() * 18, color, borde: 4, vaiven: 45, ritmo: 2.4, fase: m.azar() * 6, giro: (m.azar() - .5) * 30 }, mas || {})); },
+      // camino cerrado y redondeado que pasa cerca de los puntos
+      curva(ctx, pts) {
+        const n = pts.length, medio = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], p0 = medio(pts[n - 1], pts[0]);
+        ctx.beginPath(); ctx.moveTo(p0[0], p0[1]);
+        for (let i = 0; i < n; i++) { const q = medio(pts[i], pts[(i + 1) % n]); ctx.quadraticCurveTo(pts[i][0], pts[i][1], q[0], q[1]); }
+        ctx.closePath();
+      },
       // particulas: m.soltar({x, y, vx, vy, vida, tam, color, tipo, ...}) y despues m.mover(ctx, dt) en el lugar del dibujo que corresponda
       soltar(p) { m.particulas.push(Object.assign({ edad: 0, vida: 1, vx: 0, vy: 0, peso: 0, tam: 20, tipo: "punto", color: "#fff", giro: 0, vgiro: 0, crece: 0, vaiven: 0, ritmo: 3, fase: 0, freno: 0 }, p)); },
       mover(ctx, dt, capa) {
@@ -99,6 +114,40 @@
     };
     return m;
   }
+
+  // ---------- el borde magico de las paginas 14 y 15: ondula, lo recorre una luz, late y remata con un destello ----------
+  RA.borde = (ctx, t, dt, m, PTS, color, colorDe) => {
+    const C = 9, u = t % C, cx = PTS.reduce((a, p) => a + p[0], 0) / PTS.length, cy = PTS.reduce((a, p) => a + p[1], 0) / PTS.length;
+    const onda = 10 + 16 * m.suave(1 - Math.abs(u - 1.5) / 1.5), late = u > 5 && u < 7.6 ? .5 + .5 * Math.sin((u - 5) * (u - 5) * 5) : 0;
+    const estalla = u >= 7.6 && u < 8.6 ? (u - 7.6) : -1;
+    const pts = PTS.map((p, i) => { const d = Math.hypot(p[0] - cx, p[1] - cy), r = 1 + (onda * Math.sin(t * 2.3 + i * 1.7) + 26 * late + (estalla >= 0 ? 40 * Math.sin(Math.PI * estalla) : 0)) / d; return [cx + (p[0] - cx) * r, cy + (p[1] - cy) * r]; });
+    let largo = 0; for (let i = 0; i < pts.length; i++) { const q = pts[(i + 1) % pts.length]; largo += Math.hypot(q[0] - pts[i][0], q[1] - pts[i][1]); }
+    ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.strokeStyle = color; ctx.shadowColor = color;
+    m.curva(ctx, pts); ctx.shadowBlur = 26 + 30 * late; ctx.globalAlpha = .45 + .5 * late; ctx.lineWidth = 26 + 44 * late; ctx.stroke();
+    ctx.shadowBlur = 0; ctx.globalAlpha = .9; ctx.lineWidth = 7; ctx.strokeStyle = "#fffbe0"; ctx.stroke();
+    if (u > 2.4 && u < 5.6) {                                   // la luz que da la vuelta
+      const v = (u - 2.4) / 3.2; ctx.setLineDash([largo * .16, largo]); ctx.lineDashOffset = -largo * v * 1.9; ctx.shadowColor = "#ffffff"; ctx.shadowBlur = 30;
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 34; ctx.globalAlpha = Math.min(1, v * 8, (1 - v) * 8); ctx.stroke(); ctx.setLineDash([]);
+    }
+    ctx.restore();
+    if (estalla >= 0) {                                          // el destello "taran"
+      const e = estalla; m.brillo(ctx, cx, cy, 900 + 900 * e, "rgba(255,252,220,.95)", .55 * (1 - e));
+      ctx.save(); ctx.lineCap = "round"; ctx.strokeStyle = "#fff6b0"; ctx.lineWidth = 16; ctx.globalAlpha = Math.max(0, 1 - e);
+      for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283 + .1, p = pts[Math.floor(i / 28 * pts.length)], d = Math.hypot(p[0] - cx, p[1] - cy) * 1.02, l0 = d + 30 + 260 * e, l1 = l0 + 90 + 220 * e * (i % 2 ? 1 : .6);
+        const ex = (cx + Math.cos(a) * d * 1.25 - cx), ey = (cy + Math.sin(a) * d * .8 - cy), n = Math.hypot(ex, ey);
+        ctx.beginPath(); ctx.moveTo(cx + ex / n * l0 * (Math.abs(Math.cos(a)) * .35 + .85), cy + ey / n * l0 * .62); ctx.lineTo(cx + ex / n * l1 * (Math.abs(Math.cos(a)) * .35 + .85), cy + ey / n * l1 * .62); ctx.stroke(); }
+      ctx.restore();
+    }
+    if (m.cada(u, dt, C, 7.6) || (u >= 7.6 && u - dt < 7.6)) {
+      for (let i = 0; i < 46; i++) { const p = pts[i % pts.length], a = Math.atan2(p[1] - cy, p[0] - cx) + (m.azar() - .5) * .8, v = 300 + m.azar() * 500;
+        m.soltar({ tipo: "chispa", x: p[0], y: p[1], vx: v * Math.cos(a), vy: v * Math.sin(a), freno: 1.8, vida: 1.2 + m.azar(), tam: 26 + m.azar() * 26, color: colorDe ? colorDe(p[0]) : color, vgiro: 180 }); }
+      m.golpe("grave", .8); m.golpe("campana", .3); m.golpe("campana", .2, .12);
+    }
+    if (m.cada(t, dt, .22)) { const p = pts[Math.floor(m.azar() * pts.length)]; m.soltar({ tipo: "chispa", x: p[0] + (m.azar() - .5) * 120, y: p[1] + (m.azar() - .5) * 120, vy: -30, vida: 1.1, tam: 16 + m.azar() * 18, color: colorDe ? colorDe(p[0]) : color }); }
+    if (late && m.cada(u, dt, .5, 5)) m.golpe("suave", .45);
+    if (u > 2.4 && u < 5.6 && m.cada(u, dt, .4, 2.4)) m.golpe("chispa", .08);
+    m.mover(ctx, dt);
+  };
 
   // ---------- cargar y hacer andar una pagina ----------
   const cargadas = {};

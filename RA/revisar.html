@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Revisar efectos</title>
+<style>@font-face { font-family: Chewy; src: url(Chewy.ttf); } body { margin: 0; background: #22205f; display: flex; flex-wrap: wrap; }
+ div { position: relative; width: 20%; aspect-ratio: 2480 / 3508; } canvas { position: absolute; inset: 0; width: 100%; height: 100%; }</style></head>
+<body><script src="motor.js"></script><script>
+// Herramienta de armado: ?p=4,5,6&t=3.5 muestra esas paginas quietas en ese segundo, una al lado de la otra. &ancho=50 cambia el ancho (en %).
+(async () => {
+  const P = new URLSearchParams(location.search); RA.mudo = true; await document.fonts.load("40px Chewy");
+  for (const n of P.get("p").split(",").map(Number)) {
+    const caja = document.createElement("div"); if (P.has("ancho")) caja.style.width = P.get("ancho") + "%";
+    const foto = new Image(); foto.alt = "Pagina " + n; foto.src = String(n).padStart(2, "0") + "/pagina.jpg"; foto.style.cssText = "position:absolute;inset:0;width:100%;height:100%";
+    const lienzo = document.createElement("canvas"); lienzo.width = RA.LIENZO; lienzo.height = RA.alto;
+    caja.append(foto, lienzo); document.body.append(caja);
+    try { RA.animacion(await RA.cargar(n), lienzo).hasta(+P.get("t") || 3); } catch (e) { caja.append("ERROR " + e); console.error(n, e); }
+  }
+  document.title = "listo";
+})();
+</script></body></html>

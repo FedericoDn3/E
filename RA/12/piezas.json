@@ -1,0 +1,35 @@
+{
+ "pagina": 12,
+ "ancho": 2480,
+ "alto": 3508,
+ "piezas": [
+  {
+   "nombre": "brazo_izq",
+   "x": 244,
+   "y": 2194,
+   "w": 772,
+   "h": 712
+  },
+  {
+   "nombre": "brazo_izq_tapa",
+   "x": 194,
+   "y": 2144,
+   "w": 872,
+   "h": 812
+  },
+  {
+   "nombre": "brazo_der",
+   "x": 1594,
+   "y": 2194,
+   "w": 672,
+   "h": 582
+  },
+  {
+   "nombre": "brazo_der_tapa",
+   "x": 1544,
+   "y": 2144,
+   "w": 772,
+   "h": 682
+  }
+ ]
+}

@@ -45,6 +45,8 @@ async function demo(n) {
   inicio.style.display = "none"; document.getElementById("demo").style.display = "flex";
   const foto = new Image(); foto.alt = ""; foto.src = String(n).padStart(2, "0") + "/pagina.jpg"; document.querySelector("#demo div").prepend(foto);
   const lienzo = document.getElementById("demoLienzo"); lienzo.width = RA.LIENZO; lienzo.height = RA.alto;
+  if (P.has("z")) { const [x, y, s] = P.get("z").split(",").map(Number), caja = document.querySelector("#demo div");      // &z=x,y,aumento: acerca esa parte de la hoja
+    caja.style.transformOrigin = `${x / 24.8}% ${y / 35.08}%`; caja.style.transform = `translate(${50 - x / 24.8}%, ${50 - y / 35.08}%) scale(${s})`; }
   await document.fonts.load("40px Chewy");
   const anim = RA.animacion(await RA.cargar(n), lienzo);
   if (P.has("t")) { RA.mudo = true; anim.hasta(+P.get("t")); document.title = "listo"; return; }

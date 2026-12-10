@@ -1,0 +1,63 @@
+{
+ "pagina": 8,
+ "ancho": 2480,
+ "alto": 3508,
+ "piezas": [
+  {
+   "nombre": "abuelo_izq",
+   "x": 1259,
+   "y": 1894,
+   "w": 247,
+   "h": 192
+  },
+  {
+   "nombre": "abuelo_izq_tapa",
+   "x": 1209,
+   "y": 1844,
+   "w": 347,
+   "h": 292
+  },
+  {
+   "nombre": "abuelo_der",
+   "x": 1914,
+   "y": 1864,
+   "w": 292,
+   "h": 162
+  },
+  {
+   "nombre": "abuelo_der_tapa",
+   "x": 1864,
+   "y": 1814,
+   "w": 392,
+   "h": 262
+  },
+  {
+   "nombre": "tiko_izq",
+   "x": 1289,
+   "y": 2394,
+   "w": 287,
+   "h": 212
+  },
+  {
+   "nombre": "tiko_izq_tapa",
+   "x": 1239,
+   "y": 2344,
+   "w": 387,
+   "h": 312
+  },
+  {
+   "nombre": "tiko_der",
+   "x": 1874,
+   "y": 2414,
+   "w": 262,
+   "h": 232
+  },
+  {
+   "nombre": "tiko_der_tapa",
+   "x": 1824,
+   "y": 2364,
+   "w": 362,
+   "h": 332
+  }
+ ]
+}

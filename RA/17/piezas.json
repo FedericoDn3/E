@@ -1,0 +1,35 @@
+{
+ "pagina": 17,
+ "ancho": 2480,
+ "alto": 3508,
+ "piezas": [
+  {
+   "nombre": "trenza_izq",
+   "x": 694,
+   "y": 1634,
+   "w": 192,
+   "h": 552
+  },
+  {
+   "nombre": "trenza_izq_tapa",
+   "x": 644,
+   "y": 1584,
+   "w": 292,
+   "h": 652
+  },
+  {
+   "nombre": "trenza_der",
+   "x": 1224,
+   "y": 1524,
+   "w": 282,
+   "h": 472
+  },
+  {
+   "nombre": "trenza_der_tapa",
+   "x": 1174,
+   "y": 1474,
+   "w": 382,
+   "h": 572
+  }
+ ]
+}

@@ -3,6 +3,11 @@
 <body style="font-family: system-ui; padding: 24px">
 <h1>Preparar las hojas</h1>
 <p id="estado">Empezando…</p>
+<script>
+// Si la ventana no esta a la vista el navegador no avisa "siguiente cuadro" y el estudio de las hojas se queda esperando:
+// aca se lo reemplaza por un reloj comun, asi anda igual con la ventana tapada.
+window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 0);
+</script>
 <script type="module" src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js"></script>
 <script type="module">
 // Herramienta de armado (solo se usa en la computadora): estudia la foto de cada pagina anotada en paginas.json
