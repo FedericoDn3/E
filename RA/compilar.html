@@ -16,7 +16,7 @@ window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 0);
   const estado = document.getElementById("estado");
   try {
     const paginas = await (await fetch("paginas.json")).json(), fotos = [];
-    for (const n of paginas) { const img = new Image(); img.src = String(n).padStart(2, "0") + "/pagina.jpg"; await img.decode(); fotos.push(img); }
+    for (const n of paginas) { const img = new Image(); img.src = String(n).padStart(2, "0") + "/objetivo.jpg"; await img.decode(); fotos.push(img); }
     const comp = new window.MINDAR.IMAGE.Compiler();
     await comp.compileImageTargets(fotos, (n) => { estado.textContent = "Estudiando " + fotos.length + " hojas: " + Math.round(n) + " %"; });
     const r = await fetch("/guardar", { method: "POST", body: await comp.exportData() });
