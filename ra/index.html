@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Mi abuelo Eloy · el libro con vida</title>
+<style>
+  @font-face { font-family: Chewy; src: url(Chewy.ttf); }
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: system-ui, sans-serif; }
+  html { background: #22205f; }   /* el fondo va solo aca: si lo tiene el body, tapa la imagen de la camara */
+  body { background: transparent; }
+  #inicio, #aviso { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 22px; padding: 28px; text-align: center; color: #fff6de; }
+  #inicio { background: #22205f; }
+  #inicio h1 { margin: 0; font: 44px Chewy, system-ui; color: #fdc650; }
+  #inicio p { margin: 0; font-size: 19px; line-height: 1.45; max-width: 26em; }
+  #inicio button { font: inherit; font-size: 24px; font-weight: 700; padding: 18px 44px; border: 0; border-radius: 999px; background: #fdc650; color: #22205f; }
+  #aviso { inset: auto 0 0 0; padding: 16px 20px calc(16px + env(safe-area-inset-bottom)); background: rgba(34, 32, 95, .82); font-size: 18px; display: none; }
+  #error { color: #ffbecc; font-size: 17px; }
+  #demo { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; }
+  #demo div { position: relative; height: min(100vh, 141.45vw); aspect-ratio: 2480 / 3508; }
+  #demo img, #demo canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<div id="inicio">
+  <h1>Mi abuelo Eloy</h1>
+  <p>Tocá el botón, dejá que el celular use la cámara y apuntá a <b>cualquier página</b> del libro. Cada una hace algo distinto.</p>
+  <button id="empezar">Empezar</button>
+  <p id="error"></p>
+</div>
+<div id="aviso">Apuntá la cámara a una página del libro, que se vea entera.</div>
+<div id="demo"><div><canvas id="demoLienzo"></canvas></div></div>
+<span style="font-family: Chewy; position: absolute; opacity: 0">.</span>
+
+<script src="motor.js"></script>
+<script>
+// Una sola direccion para todo el libro: reconoce la hoja que se le muestre y le pone su efecto.
+// Para revisar en la computadora, sin camara:  ?demo=3  muestra la pagina 3;  &t=4.5  la deja quieta en ese segundo.
+const P = new URLSearchParams(location.search), DEMO = P.get("demo");
+const aviso = document.getElementById("aviso"), inicio = document.getElementById("inicio"), error = document.getElementById("error");
+
+async function demo(n) {
+  inicio.style.display = "none"; document.getElementById("demo").style.display = "flex";
+  const foto = new Image(); foto.alt = ""; foto.src = String(n).padStart(2, "0") + "/pagina.jpg"; document.querySelector("#demo div").prepend(foto);
+  const lienzo = document.getElementById("demoLienzo"); lienzo.width = RA.LIENZO; lienzo.height = RA.alto;
+  await document.fonts.load("40px Chewy");
+  const anim = RA.animacion(await RA.cargar(n), lienzo);
+  if (P.has("t")) { RA.mudo = true; anim.hasta(+P.get("t")); document.title = "listo"; return; }
+  document.body.addEventListener("click", () => RA.prenderSonido(), { once: true });
+  const paso = ms => { anim.pintar(ms / 1000); requestAnimationFrame(paso); }; requestAnimationFrame(paso);
+}
+
+async function empezar() {
+  await RA.prenderSonido();
+  const paginas = await (await fetch("paginas.json")).json();
+  inicio.style.display = "none";
+  const lienzo = document.createElement("canvas"); lienzo.id = "lienzo"; lienzo.width = RA.LIENZO; lienzo.height = RA.alto;
+  let actual = null, planoActual = null;
+  AFRAME.registerComponent("pintor", { tick(ms) {
+    if (!actual) return; actual.pintar(ms / 1000);
+    const malla = planoActual.getObject3D("mesh"); if (malla && malla.material.map) malla.material.map.needsUpdate = true;
+  } });
+  const escena = document.createElement("a-scene");
+  escena.setAttribute("vr-mode-ui", "enabled: false");
+  escena.setAttribute("device-orientation-permission-ui", "enabled: false");
+  escena.setAttribute("renderer", "colorManagement: true");
+  escena.setAttribute("pintor", "");
+  escena.setAttribute("mindar-image", "imageTargetSrc: paginas.mind; autoStart: false; uiLoading: no; uiScanning: no; uiError: no; filterMinCF: 0.0005; filterBeta: 0.01; missTolerance: 8");
+  escena.setAttribute("color-space", "sRGB");
+  const assets = document.createElement("a-assets"); assets.appendChild(lienzo); escena.appendChild(assets);
+  escena.insertAdjacentHTML("beforeend", `<a-camera position="0 0 0" look-controls="enabled: false"></a-camera>` +
+    paginas.map((n, i) => `<a-entity class="hoja" data-n="${n}" mindar-image-target="targetIndex: ${i}"><a-plane width="1" height="${RA.ALTO / RA.ANCHO}" material="src: #lienzo; transparent: true; shader: flat; alphaTest: 0.01"></a-plane></a-entity>`).join(""));
+  document.body.appendChild(escena);
+  aviso.style.display = "block";
+  const animaciones = {};
+  escena.querySelectorAll(".hoja").forEach(hoja => {
+    const n = +hoja.dataset.n;
+    hoja.addEventListener("targetFound", async () => {
+      aviso.style.display = "none";
+      if (!animaciones[n]) animaciones[n] = RA.animacion(await RA.cargar(n), lienzo);
+      animaciones[n].empezar(); planoActual = hoja.querySelector("a-plane"); actual = animaciones[n];
+    });
+    hoja.addEventListener("targetLost", () => { if (actual === animaciones[n]) actual = null; aviso.style.display = "block"; });
+  });
+  paginas.forEach(n => RA.cargar(n));                       // se van bajando de fondo
+  escena.addEventListener("arError", () => { aviso.textContent = "No pude usar la cámara. Revisá el permiso de cámara del navegador y volvé a abrir la página."; });
+  const arrancar = () => escena.systems["mindar-image-system"].start();
+  if (escena.hasLoaded) arrancar(); else escena.addEventListener("loaded", arrancar);
+}
+
+function cargar(src, modulo) { return new Promise((ok, mal) => { const s = document.createElement("script"); if (modulo) s.type = "module"; s.src = src; s.onload = ok; s.onerror = mal; document.head.appendChild(s); }); }
+if (DEMO) demo(+DEMO);
+document.getElementById("empezar").addEventListener("click", async () => {
+  try {
+    await cargar("https://aframe.io/releases/1.5.0/aframe.min.js");
+    await cargar("https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js", true);
+    await empezar();
+  } catch (e) { error.textContent = "No se pudo empezar: " + e; inicio.style.display = "flex"; }
+});
+</script>
+</body>
+</html>
