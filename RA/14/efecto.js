@@ -1,6 +1,5 @@
-// Pagina 14: todo el borde del dibujo del chico brilla fuerte: ondula, lo recorre una luz, late y remata con un destello.
+// Pagina 14: todo el borde del dibujo del chico se enciende de magia: brillantina, cometas que lo recorren, polvo de luz y estallidos.
 RA.registrar(14, {
-  cuadro(ctx, t, dt, m) {
-    RA.borde(ctx, t, dt, m, [[330, 1090], [900, 975], [1700, 985], [2250, 1075], [2330, 1500], [2250, 1900], [1500, 2010], [700, 2000], [300, 1890], [225, 1480]], "#ffe45c");
-  },
+  iniciar(m) { RA.bordeIniciar(m); },
+  cuadro(ctx, t, dt, m) { RA.borde(ctx, t, dt, m, { cx: 1280, cy: 1500, rx: 1090, ry: 545, tambor: [1215, 2570], colores: ["#fff3a0", "#ffffff", "#ffd23c", "#ff9ad5", "#8fe3ff", "#b8f58a"] }); },
 });

@@ -115,38 +115,41 @@
     return m;
   }
 
-  // ---------- el borde magico de las paginas 14 y 15: ondula, lo recorre una luz, late y remata con un destello ----------
-  RA.borde = (ctx, t, dt, m, PTS, color, colorDe) => {
-    const C = 9, u = t % C, cx = PTS.reduce((a, p) => a + p[0], 0) / PTS.length, cy = PTS.reduce((a, p) => a + p[1], 0) / PTS.length;
-    const onda = 10 + 16 * m.suave(1 - Math.abs(u - 1.5) / 1.5), late = u > 5 && u < 7.6 ? .5 + .5 * Math.sin((u - 5) * (u - 5) * 5) : 0;
-    const estalla = u >= 7.6 && u < 8.6 ? (u - 7.6) : -1;
-    const pts = PTS.map((p, i) => { const d = Math.hypot(p[0] - cx, p[1] - cy), r = 1 + (onda * Math.sin(t * 2.3 + i * 1.7) + 26 * late + (estalla >= 0 ? 40 * Math.sin(Math.PI * estalla) : 0)) / d; return [cx + (p[0] - cx) * r, cy + (p[1] - cy) * r]; });
-    let largo = 0; for (let i = 0; i < pts.length; i++) { const q = pts[(i + 1) % pts.length]; largo += Math.hypot(q[0] - pts[i][0], q[1] - pts[i][1]); }
-    ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.strokeStyle = color; ctx.shadowColor = color;
-    m.curva(ctx, pts); ctx.shadowBlur = 26 + 30 * late; ctx.globalAlpha = .45 + .5 * late; ctx.lineWidth = 26 + 44 * late; ctx.stroke();
-    ctx.shadowBlur = 0; ctx.globalAlpha = .9; ctx.lineWidth = 7; ctx.strokeStyle = "#fffbe0"; ctx.stroke();
-    if (u > 2.4 && u < 5.6) {                                   // la luz que da la vuelta
-      const v = (u - 2.4) / 3.2; ctx.setLineDash([largo * .16, largo]); ctx.lineDashOffset = -largo * v * 1.9; ctx.shadowColor = "#ffffff"; ctx.shadowBlur = 30;
-      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 34; ctx.globalAlpha = Math.min(1, v * 8, (1 - v) * 8); ctx.stroke(); ctx.setLineDash([]);
+  // ---------- el borde magico de las paginas 14 y 15 ----------
+  // Nada de lineas: brillantina que titila alrededor del dibujo, un resplandor que respira, cometas que dan la vuelta dejando estela,
+  // polvo de luz que sube desde el tambor y, cada tanto, un estallido de estrellas y rayos.
+  RA.bordeIniciar = m => { m.estado.brillantina = Array.from({ length: 150 }, () => ({ a: m.azar() * 6.283, d: (m.azar() - .5) * 190, f: m.azar() * 6.283, r: 16 + m.azar() * 34, v: 1.6 + m.azar() * 2.6, c: Math.floor(m.azar() * 97) })); };
+  RA.borde = (ctx, t, dt, m, o) => {
+    const C = 5, u = t % C, estalla = u < 1.1 && t > C - .01 ? u / 1.1 : -1, late = .5 + .5 * Math.sin(t * 2.4), crece = 1 + .018 * Math.sin(t * 2.4) + (estalla >= 0 ? .05 * Math.sin(Math.PI * estalla) : 0);
+    const punto = (a, d) => { const c = Math.cos(a), s = Math.sin(a), e = 2 / 2.8, k = crece + (d || 0) / o.rx;                 // ovalo "cuadradito", como el dibujo
+      return [o.cx + o.rx * k * Math.sign(c) * Math.pow(Math.abs(c), e), o.cy + o.ry * (crece + (d || 0) / o.ry) * Math.sign(s) * Math.pow(Math.abs(s), e)]; };
+    const color = (x, n) => { const lista = o.coloresIzq && x < o.cx ? o.coloresIzq : o.colores; return lista[n % lista.length]; };
+    // el resplandor que respira
+    for (let i = 0; i < 44; i++) { const [x, y] = punto(i / 44 * 6.283); m.brillo(ctx, x, y, 210 + 60 * late, color(x, i % 2 ? 0 : 2), .13 + .12 * late + (estalla >= 0 ? .3 * (1 - estalla) : 0)); }
+    // polvo de luz que sube desde el tambor hasta el dibujo
+    if (m.cada(t, dt, .06)) m.soltar({ tipo: "chispa", x: o.tambor[0] + (m.azar() - .5) * 260, y: o.tambor[1], vx: (m.azar() - .5) * 120, vy: -330 - m.azar() * 220, vida: 1.5 + m.azar() * .8, tam: 14 + m.azar() * 22, color: o.colores[Math.floor(m.azar() * o.colores.length)], vaiven: 60, ritmo: 3, fase: m.azar() * 6, vgiro: 200 });
+    // la brillantina
+    for (const b of m.estado.brillantina) { const a = Math.pow(Math.max(0, Math.sin(t * b.v + b.f)), 3), [x, y] = punto(b.a + t * .05, b.d);
+      if (a > .02) { m.brillo(ctx, x, y, b.r * 2.2, color(x, b.c), .5 * a); m.forma(ctx, "chispa", x, y, b.r * (.6 + .6 * a), "#ffffff", t * 40 + b.f * 50, a); } }
+    // los cometas que dan la vuelta
+    for (let k = 0; k < 3; k++) { const a = t * 1.25 + k * 2.094, [x, y] = punto(a);
+      if (m.cada(t, dt, .025, k * .008)) m.soltar({ tipo: "chispa", x: x + (m.azar() - .5) * 70, y: y + (m.azar() - .5) * 70, vx: (m.azar() - .5) * 60, vy: 40 + m.azar() * 60, vida: .9 + m.azar() * .5, tam: 20 + m.azar() * 26, color: color(x, k + Math.floor(m.azar() * 3)), vgiro: 240 });
+      m.brillo(ctx, x, y, 230, "rgba(255,252,225,1)", .85); m.forma(ctx, "chispa", x, y, 95 + 20 * Math.sin(t * 9 + k), "#ffffff", t * 120, 1); m.forma(ctx, "estrella", x, y, 34, color(x, k + 1), t * 200, 1); }
+    // el estallido
+    if (m.cada(t, dt, C)) {
+      for (let i = 0; i < 90; i++) { const a = m.azar() * 6.283, [x, y] = punto(a), v = 260 + m.azar() * 620, dir = Math.atan2(y - o.cy, x - o.cx) + (m.azar() - .5) * .9;
+        m.soltar({ tipo: i % 3 ? "chispa" : "estrella", x, y, vx: v * Math.cos(dir), vy: v * Math.sin(dir), freno: 1.7, peso: 120, vida: 1.3 + m.azar() * 1.1, tam: i % 3 ? 26 + m.azar() * 34 : 22 + m.azar() * 16, color: color(x, i), vgiro: 260 }); }
+      m.golpe("grave", .8); m.golpe("campana", .3); m.golpe("campana", .22, .12); m.golpe("chispa", .2, .25);
     }
-    ctx.restore();
-    if (estalla >= 0) {                                          // el destello "taran"
-      const e = estalla; m.brillo(ctx, cx, cy, 900 + 900 * e, "rgba(255,252,220,.95)", .55 * (1 - e));
-      ctx.save(); ctx.lineCap = "round"; ctx.strokeStyle = "#fff6b0"; ctx.lineWidth = 16; ctx.globalAlpha = Math.max(0, 1 - e);
-      for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283 + .1, p = pts[Math.floor(i / 28 * pts.length)], d = Math.hypot(p[0] - cx, p[1] - cy) * 1.02, l0 = d + 30 + 260 * e, l1 = l0 + 90 + 220 * e * (i % 2 ? 1 : .6);
-        const ex = (cx + Math.cos(a) * d * 1.25 - cx), ey = (cy + Math.sin(a) * d * .8 - cy), n = Math.hypot(ex, ey);
-        ctx.beginPath(); ctx.moveTo(cx + ex / n * l0 * (Math.abs(Math.cos(a)) * .35 + .85), cy + ey / n * l0 * .62); ctx.lineTo(cx + ex / n * l1 * (Math.abs(Math.cos(a)) * .35 + .85), cy + ey / n * l1 * .62); ctx.stroke(); }
+    if (estalla >= 0) {
+      m.brillo(ctx, o.cx, o.cy, o.rx * (1 + .6 * estalla), "rgba(255,252,225,.95)", .5 * (1 - estalla));
+      ctx.save(); ctx.lineCap = "round"; ctx.strokeStyle = "#fff8c4"; ctx.shadowColor = "#ffe45c"; ctx.shadowBlur = 20; ctx.globalAlpha = Math.max(0, 1 - estalla);
+      for (let i = 0; i < 36; i++) { const a = i / 36 * 6.283, p0 = punto(a, 40 + 300 * estalla), p1 = punto(a, 150 + 300 * estalla + (i % 2 ? 260 : 130) * Math.sin(Math.PI * Math.min(1, estalla * 1.4)));
+        ctx.lineWidth = i % 2 ? 20 : 12; ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke(); }
       ctx.restore();
     }
-    if (m.cada(u, dt, C, 7.6) || (u >= 7.6 && u - dt < 7.6)) {
-      for (let i = 0; i < 46; i++) { const p = pts[i % pts.length], a = Math.atan2(p[1] - cy, p[0] - cx) + (m.azar() - .5) * .8, v = 300 + m.azar() * 500;
-        m.soltar({ tipo: "chispa", x: p[0], y: p[1], vx: v * Math.cos(a), vy: v * Math.sin(a), freno: 1.8, vida: 1.2 + m.azar(), tam: 26 + m.azar() * 26, color: colorDe ? colorDe(p[0]) : color, vgiro: 180 }); }
-      m.golpe("grave", .8); m.golpe("campana", .3); m.golpe("campana", .2, .12);
-    }
-    if (m.cada(t, dt, .22)) { const p = pts[Math.floor(m.azar() * pts.length)]; m.soltar({ tipo: "chispa", x: p[0] + (m.azar() - .5) * 120, y: p[1] + (m.azar() - .5) * 120, vy: -30, vida: 1.1, tam: 16 + m.azar() * 18, color: colorDe ? colorDe(p[0]) : color }); }
-    if (late && m.cada(u, dt, .5, 5)) m.golpe("suave", .45);
-    if (u > 2.4 && u < 5.6 && m.cada(u, dt, .4, 2.4)) m.golpe("chispa", .08);
     m.mover(ctx, dt);
+    if (m.cada(t, dt, .62)) m.golpe("suave", .3); if (m.cada(t, dt, .31, .1)) m.golpe("chispa", .05);
   };
 
   // ---------- cargar y hacer andar una pagina ----------
